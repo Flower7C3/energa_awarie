@@ -1,0 +1,26 @@
+{
+  "title": "Energa Outages",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energa Outages Configuration",
+        "description": "Provide location data to monitor planned power outages",
+        "data": {
+          "county": "County",
+          "area": "Commune (Gmina)",
+            "city": "City",
+          "street": "Street",
+          "calendar_entity": "Calendar (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_input": "Fill in all required fields",
+      "invalid_location": "Location not recognized",
+      "unknown": "An unexpected error occurred"
+    },
+    "abort": {
+      "already_configured": "This location is already configured"
+    }
+  }
+}
