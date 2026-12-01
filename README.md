@@ -84,7 +84,7 @@ Gotowe szablony w:
 
 Import: **Ustawienia → Automatyzacje → Utwórz automatyzację → Importuj blueprint** (lub wybór z listy po instalacji integracji).
 
-Panel **Energy** (`/energy/electricity`) nie obsługuje alertów wyłączeń — tylko statystyki zużycia (np. osobna integracja licznika). **Alerty:** importuj blueprinty z integracji (trafiają do `automations.yaml` w HA — usuwalne z UI); nie trzymaj duplikatów w `packages` YAML.
+Panel **Energy** (`/energy/electricity`) nie obsługuje alertów wyłączeń — tylko statystyki zużycia (np. osobna integracja licznika). **Alerty:** blueprinty powyżej (`automations.yaml` w HA).
 
 ## Wdrożenie z monorepo `t630`
 
