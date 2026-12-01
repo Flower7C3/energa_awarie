@@ -1,0 +1,55 @@
+blueprint:
+  name: Energa — trwa planowane wyłączenie (powiadomienie)
+  description: >
+    Gdy encja „Wyłączenie planowane” (binary_sensor) przejdzie w stan on,
+    utwórz powiadomienie. Opcjonalnie wyślij na telefon (notify).
+  domain: automation
+  source_url: https://github.com/Flower7C3/energa_awarie/blob/main/custom_components/energa_awarie/blueprints/automation/energa_planowane_trwa.yaml
+  author: Flower7C3
+  homeassistant:
+    min_version: 2024.1.0
+  input:
+    planowany_binary:
+      name: Wyłączenie planowane (binary)
+      description: Binary sensor `*_planned_outage_soon` z integracji Energa Awarie.
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              integration: energa_awarie
+          multiple: false
+    notify_action:
+      name: Powiadomienie mobilne (opcjonalnie)
+      default: []
+      selector:
+        action: {}
+    notification_id:
+      name: ID powiadomienia (panel)
+      default: energa_planowane_trwa
+      selector:
+        text:
+
+mode: single
+max_exceeded: silent
+
+trigger:
+  - platform: state
+    entity_id: !input planowany_binary
+    to: "on"
+
+action:
+  - variables:
+      desc: "{{ state_attr(trigger.entity_id, 'description') | default('', true) }}"
+  - service: persistent_notification.create
+    data:
+      title: "Energa — trwa planowane wyłączenie"
+      message: >-
+        {% if desc %}{{ desc }}{% else %}
+        Trwa planowane wyłączenie w skonfigurowanym obszarze.
+        {% endif %}
+      notification_id: !input notification_id
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ notify_action | length > 0 }}"
+        sequence: !input notify_action

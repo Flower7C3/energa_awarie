@@ -19,13 +19,15 @@
           "area": "Gmina",
           "city": "Miasto",
           "street": "Ulica",
-          "calendar_entity": "Kalendarz (opcjonalnie)"
+          "calendar_mode": "Kalendarz planowanych wyłączeń",
+          "calendar_entity": "Istniejący kalendarz"
         },
         "data_description": {
           "area": "Jak w komunikacie Energi, np. „Gdynia gmina miejska” — nie numer działki.",
           "city": "Opcjonalne zawężenie; dla powiatów grodzich często zostaw puste.",
           "street": "Fragment nazwy ulicy, np. Morwowa.",
-          "calendar_entity": "Tworzy wydarzenia planowanych wyłączeń w wybranym kalendarzu."
+          "calendar_mode": "Własny kalendarz integracji, dopisanie do wybranego kalendarza lub wyłączenie.",
+          "calendar_entity": "Wymagane przy trybie „istniejący kalendarz”."
         }
       },
       "user": {
@@ -51,10 +53,23 @@
       "powiat_too_many": "Za dużo wyników — wpisz dłuższą lub bardziej szczegółową nazwę",
       "gmina_invalid": "Gmina to nazwa (np. Gdynia), nie numer",
       "gmina_city_county": "Dla Gdynia/Gdańsk/Sopot wpisz gminę jak nazwę miasta (np. Gdynia)",
+      "calendar_required": "Wybierz kalendarz lub zmień tryb kalendarza.",
       "unknown": "Wystąpił nieoczekiwany błąd"
     },
     "abort": {
       "already_configured": "Ta lokalizacja jest już skonfigurowana"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kalendarz wyłączeń",
+        "description": "Zmiana trybu bez ponownego wpisywania gminy. Lokalizację zmienisz przez rekonfigurację.",
+        "data": {
+          "calendar_mode": "Tryb kalendarza",
+          "calendar_entity": "Istniejący kalendarz"
+        }
+      }
     }
   },
   "entity": {
@@ -75,6 +90,11 @@
       },
       "state_attributes": {
         "active_count": { "name": "Liczba aktywnych awarii" }
+      }
+    },
+    "calendar": {
+      "planned_calendar": {
+        "name": "Planowane wyłączenia"
       }
     },
     "sensor": {

@@ -8,7 +8,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from .const import CONFIG_ENTRY_MINOR_VERSION, DOMAIN
+from .const import (
+    CALENDAR_MODE_EXTERNAL,
+    CALENDAR_MODE_NONE,
+    CONF_CALENDAR_ENTITY,
+    CONF_CALENDAR_MODE,
+    CONFIG_ENTRY_MINOR_VERSION,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -16,6 +23,7 @@ ENTITY_UNIQUE_ID_SUFFIXES = (
     "_active_outage",
     "_planned_outage",
     "_planned_outage_soon",
+    "_planned_calendar",
 )
 
 
@@ -88,8 +96,23 @@ def _migrate_device_identifiers(dev_reg: dr.DeviceRegistry, entry_id: str) -> No
         _LOGGER.info("Migrated device %s to entry_id identifier", device.id)
 
 
+def _migrate_calendar_fields(entry: ConfigEntry) -> dict | None:
+    if CONF_CALENDAR_MODE in entry.data:
+        return None
+    data = dict(entry.data)
+    if data.get(CONF_CALENDAR_ENTITY):
+        data[CONF_CALENDAR_MODE] = CALENDAR_MODE_EXTERNAL
+    else:
+        data[CONF_CALENDAR_MODE] = CALENDAR_MODE_NONE
+    return data
+
+
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """One device per config entry; entity unique_ids keyed by entry_id."""
+    new_data = _migrate_calendar_fields(entry)
+    if new_data is not None:
+        hass.config_entries.async_update_entry(entry, data=new_data)
+
     if entry.minor_version >= CONFIG_ENTRY_MINOR_VERSION:
         return True
 

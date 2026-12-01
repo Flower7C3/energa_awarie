@@ -9,13 +9,17 @@ from homeassistant.helpers.typing import ConfigType
 
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN
+from .const import CALENDAR_MODE_BUILTIN, DOMAIN, calendar_mode_from_entry_data
 from .coordinator import EnergaOutagesCoordinator
 from .migrate import async_migrate_entry
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+def _platforms(entry: ConfigEntry) -> list[Platform]:
+    platforms = [Platform.BINARY_SENSOR, Platform.SENSOR]
+    if calendar_mode_from_entry_data(entry.data) == CALENDAR_MODE_BUILTIN:
+        platforms.append(Platform.CALENDAR)
+    return platforms
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -25,6 +29,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Energa Awarie from a config entry."""
+    await async_migrate_entry(hass, entry)
     hass.data.setdefault(DOMAIN, {})
     session = async_get_clientsession(hass)
     coordinator = EnergaOutagesCoordinator(hass, session, entry)
@@ -34,13 +39,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "coordinator": coordinator,
     }
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, _platforms(entry))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unload_ok = await hass.config_entries.async_unload_platforms(
+        entry, _platforms(entry)
+    )
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unload_ok

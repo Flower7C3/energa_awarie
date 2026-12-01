@@ -23,7 +23,9 @@ from .const import (
     ATTR_TYPE,
     ATTRIBUTION,
     CONF_AREA,
+    CALENDAR_MODE_EXTERNAL,
     CONF_CALENDAR_ENTITY,
+    calendar_mode_from_entry_data,
     CONF_CITY,
     CONF_COUNTY,
     CONF_STREET,
@@ -49,7 +51,12 @@ async def async_setup_entry(
     ]
     county_id = entry.data[CONF_COUNTY]
     county_name = COUNTY_OPTIONS.get(county_id, str(county_id))
-    calendar_entity = entry.data.get(CONF_CALENDAR_ENTITY)
+    mode = calendar_mode_from_entry_data(entry.data)
+    calendar_entity = (
+        entry.data.get(CONF_CALENDAR_ENTITY)
+        if mode == CALENDAR_MODE_EXTERNAL
+        else None
+    )
     async_add_entities(
         [
             EnergaPlannedOutageSensor(

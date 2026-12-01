@@ -1,0 +1,59 @@
+blueprint:
+  name: Energa — przypomnienie dzień przed planowanym wyłączeniem
+  description: >
+    Powiadomienie gdy sensor „Planowane wyłączenie” pokazuje dokładnie 1 dzień do startu.
+    Działa raz na każde zejście wartości do 1 (tryb single).
+  domain: automation
+  source_url: https://github.com/Flower7C3/energa_awarie/blob/main/custom_components/energa_awarie/blueprints/automation/energa_przypomnienie_dzien_przed.yaml
+  author: Flower7C3
+  homeassistant:
+    min_version: 2024.1.0
+  input:
+    planowany_sensor:
+      name: Planowane wyłączenie (sensor)
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: energa_awarie
+          multiple: false
+    notify_action:
+      name: Powiadomienie mobilne (opcjonalnie)
+      default: []
+      selector:
+        action: {}
+    notification_id:
+      name: ID powiadomienia
+      default: energa_jutro
+      selector:
+        text:
+
+mode: single
+max_exceeded: silent
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input planowany_sensor
+    above: 0.5
+    below: 1.5
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ states(planowany_sensor) not in ['unknown','unavailable','none',''] }}
+
+action:
+  - variables:
+      opis: "{{ state_attr(planowany_sensor, 'description') | default('', true) }}"
+  - service: persistent_notification.create
+    data:
+      title: "Energa — jutro planowane wyłączenie"
+      message: >-
+        Został 1 dzień do planowanego wyłączenia.
+        {% if opis %} {{ opis }}{% endif %}
+      notification_id: !input notification_id
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ notify_action | length > 0 }}"
+        sequence: !input notify_action

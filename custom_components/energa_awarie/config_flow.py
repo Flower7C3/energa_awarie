@@ -8,6 +8,7 @@ import unicodedata
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -18,9 +19,14 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CALENDAR_MODE_BUILTIN,
+    CALENDAR_MODE_EXTERNAL,
+    CALENDAR_MODE_NONE,
+    calendar_mode_from_entry_data,
     CITY_COUNTY_IDS,
     CONF_AREA,
     CONF_CALENDAR_ENTITY,
+    CONF_CALENDAR_MODE,
     CONF_CITY,
     CONF_COUNTY,
     CONF_STREET,
@@ -98,6 +104,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Ponowna konfiguracja: najpierw powiat (można zmienić), potem gmina/adres."""
         return await self.async_step_powiat(user_input)
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> config_entries.OptionsFlow:
+        return EnergaAwarieOptionsFlow(config_entry)
+
     async def async_step_powiat(
         self,
         user_input: dict[str, Any] | None = None,
@@ -145,12 +158,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if self._county_id is None and reconfigure is not None:
             self._county_id = reconfigure.data.get(CONF_COUNTY)
 
-        defaults: dict[str, Any] = {}
+        defaults: dict[str, Any] = {
+            CONF_CALENDAR_MODE: CALENDAR_MODE_BUILTIN,
+        }
         if reconfigure is not None:
             defaults = {
                 CONF_AREA: reconfigure.data.get(CONF_AREA, ""),
                 CONF_CITY: reconfigure.data.get(CONF_CITY, ""),
                 CONF_STREET: reconfigure.data.get(CONF_STREET, ""),
+                CONF_CALENDAR_MODE: calendar_mode_from_entry_data(reconfigure.data),
             }
             if reconfigure.data.get(CONF_CALENDAR_ENTITY):
                 defaults[CONF_CALENDAR_ENTITY] = reconfigure.data[CONF_CALENDAR_ENTITY]
@@ -289,10 +305,30 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
         calendar_options = {eid: label for eid, label in calendar_states_sorted}
 
+        calendar_mode_options = [
+            SelectOptionDict(
+                value=CALENDAR_MODE_NONE, label="Bez kalendarza"
+            ),
+            SelectOptionDict(
+                value=CALENDAR_MODE_BUILTIN,
+                label="Kalendarz integracji (encja w HA)",
+            ),
+            SelectOptionDict(
+                value=CALENDAR_MODE_EXTERNAL,
+                label="Istniejący kalendarz (np. Google, lokalny)",
+            ),
+        ]
+
         schema_dict: dict[Any, Any] = {
             vol.Required(CONF_AREA): area_field,
             vol.Optional(CONF_CITY): city_field,
             vol.Optional(CONF_STREET): str,
+            vol.Required(CONF_CALENDAR_MODE): SelectSelector(
+                SelectSelectorConfig(
+                    options=calendar_mode_options,
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
         }
         if calendar_options:
             schema_dict[vol.Optional(CONF_CALENDAR_ENTITY)] = vol.In(calendar_options)
@@ -313,7 +349,22 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         area = (user_input.get(CONF_AREA) or "").strip()
         city = (user_input.get(CONF_CITY) or "").strip()
         street = (user_input.get(CONF_STREET) or "").strip()
+        calendar_mode = (
+            user_input.get(CONF_CALENDAR_MODE) or CALENDAR_MODE_BUILTIN
+        ).strip()
         calendar_entity = (user_input.get(CONF_CALENDAR_ENTITY) or "").strip() or None
+
+        if calendar_mode not in (
+            CALENDAR_MODE_NONE,
+            CALENDAR_MODE_BUILTIN,
+            CALENDAR_MODE_EXTERNAL,
+        ):
+            errors["base"] = "invalid_input"
+            return None, None, None, errors
+
+        if calendar_mode == CALENDAR_MODE_EXTERNAL and not calendar_entity:
+            errors[CONF_CALENDAR_ENTITY] = "calendar_required"
+            return None, None, None, errors
 
         if not area:
             errors["base"] = "invalid_input"
@@ -347,8 +398,87 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             CONF_AREA: area,
             CONF_CITY: city,
             CONF_STREET: street,
+            CONF_CALENDAR_MODE: calendar_mode,
         }
-        if calendar_entity:
+        if calendar_mode == CALENDAR_MODE_EXTERNAL and calendar_entity:
             data[CONF_CALENDAR_ENTITY] = calendar_entity
 
         return data, title, unique_id, errors
+
+
+def _calendar_mode_selector() -> SelectSelector:
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=[
+                SelectOptionDict(value=CALENDAR_MODE_NONE, label="Bez kalendarza"),
+                SelectOptionDict(
+                    value=CALENDAR_MODE_BUILTIN,
+                    label="Kalendarz integracji (encja w HA)",
+                ),
+                SelectOptionDict(
+                    value=CALENDAR_MODE_EXTERNAL,
+                    label="Istniejący kalendarz (np. Google, lokalny)",
+                ),
+            ],
+            mode=SelectSelectorMode.LIST,
+        )
+    )
+
+
+class EnergaAwarieOptionsFlow(config_entries.OptionsFlow):
+    """Szybka zmiana trybu kalendarza bez rekonfiguracji lokalizacji."""
+
+    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
+        self._entry = config_entry
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        if user_input is not None:
+            calendar_mode = user_input[CONF_CALENDAR_MODE]
+            calendar_entity = (
+                (user_input.get(CONF_CALENDAR_ENTITY) or "").strip() or None
+            )
+            if calendar_mode == CALENDAR_MODE_EXTERNAL and not calendar_entity:
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self._schema(calendar_mode, calendar_entity),
+                    errors={CONF_CALENDAR_ENTITY: "calendar_required"},
+                )
+            new_data = dict(self._entry.data)
+            new_data[CONF_CALENDAR_MODE] = calendar_mode
+            new_data.pop(CONF_CALENDAR_ENTITY, None)
+            if calendar_mode == CALENDAR_MODE_EXTERNAL and calendar_entity:
+                new_data[CONF_CALENDAR_ENTITY] = calendar_entity
+            self.hass.config_entries.async_update_entry(self._entry, data=new_data)
+            await self.hass.config_entries.async_reload(self._entry.entry_id)
+            return self.async_create_entry(title="", data={})
+
+        mode = calendar_mode_from_entry_data(self._entry.data)
+        entity = self._entry.data.get(CONF_CALENDAR_ENTITY)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self._schema(mode, entity),
+        )
+
+    def _schema(self, mode: str, entity: str | None) -> vol.Schema:
+        calendar_states = sorted(
+            [
+                (state.entity_id, state.name or state.entity_id)
+                for state in self.hass.states.async_all()
+                if state.entity_id.startswith("calendar.")
+            ],
+            key=lambda item: _norm(item[1]),
+        )
+        calendar_options = {eid: label for eid, label in calendar_states}
+        entity_field: vol.Any = (
+            vol.In(calendar_options) if calendar_options else str
+        )
+        return vol.Schema(
+            {
+                vol.Required(CONF_CALENDAR_MODE, default=mode): _calendar_mode_selector(),
+                vol.Optional(
+                    CONF_CALENDAR_ENTITY, default=entity or vol.UNDEFINED
+                ): entity_field,
+            }
+        )

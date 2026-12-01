@@ -4,12 +4,16 @@ Monitors **planned shutdowns** and **active outage** alerts from Energa Operator
 
 Development fork: [Flower7C3/energa_awarie](https://github.com/Flower7C3/energa_awarie) (based on [chauek/energa_awarie](https://github.com/chauek/energa_awarie)).
 
-## Entities (1.2+)
+## Entities
 
-- **`binary_sensor`** — active unplanned outage (current outages map, ~15 min polling).
-- **`sensor`** — days until next planned shutdown, `outages` attribute list.
+**1.3+:** optional integration `calendar`, calendar **Options** (no full reconfigure), extra notification blueprints.
 
-Also: reconfigure flow, location hints from API, optional calendar events, automation blueprints.
+**1.2+:**
+
+- **`binary_sensor`** — active / ongoing planned outage.
+- **`sensor`** — days until next planned shutdown.
+
+Reconfigure for location; Options for calendar mode only (built-in / external / off).
 
 See [README.md](README.md) (Polish) and [docs/BLUEPRINTS.md](docs/BLUEPRINTS.md).
 

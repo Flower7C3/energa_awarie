@@ -6,20 +6,36 @@ Fork rozwojowy ([Flower7C3](https://github.com/Flower7C3/energa_awarie)) na bazi
 
 **English summary:** [README.en.md](README.en.md) · **Blueprinty:** [docs/BLUEPRINTS.md](docs/BLUEPRINTS.md)
 
-## Funkcje (od 1.2.0)
+## Funkcje
+
+### Od 1.3.0
+
+| Encja / usługa | Typ | Znaczenie |
+|----------------|-----|-----------|
+| **Planowane wyłączenia** | `calendar` (opcjonalnie) | Własny kalendarz integracji z planami Energi |
+| **Opcje integracji** | UI | Zmiana trybu kalendarza bez ponownego wpisywania gminy |
+
+Tryb kalendarza (konfiguracja, rekonfiguracja lub **Opcje**):
+
+- **Kalendarz integracji** — encja `calendar.*` w HA
+- **Istniejący kalendarz** — dopisywanie wydarzeń (`calendar.create_event`)
+- **Bez kalendarza**
+
+Dodatkowe blueprinty: trwa planowane, koniec planowanego, przypomnienie 1 dzień przed (szczegóły: [docs/BLUEPRINTS.md](docs/BLUEPRINTS.md)).
+
+### Od 1.2.0
 
 | Encja | Typ | Znaczenie |
 |-------|-----|-----------|
-| **Awaria aktywna** | `binary_sensor` (`problem`) | Trwa awaria — widoczna też w panelu HA **`/maintenance`** (jak Librus *grade_risk*) |
-| **Wyłączenie planowane** | `binary_sensor` (`problem`) | Włączone, gdy **trwa** planowe wyłączenie — też na **`/maintenance`** |
-| **Planowane wyłączenie** | `sensor` (dni) | Dni do najbliższego planu + atrybut `outages` (lista) — feed planowanych |
+| **Awaria aktywna** | `binary_sensor` (`problem`) | Trwa awaria — też panel **`/maintenance`** |
+| **Wyłączenie planowane** | `binary_sensor` (`problem`) | Trwa planowe wyłączenie |
+| **Planowane wyłączenie** | `sensor` (dni) | Dni do najbliższego planu + atrybut `outages` |
 
-Dodatkowo:
+Ponadto:
 
-- **Rekonfiguracja** wpisu (powiat → gmina/miasto z API Energi) — **jedno urządzenie na wpis** (`entry_id`, nie slug lokalizacji).
+- **Rekonfiguracja** (powiat → gmina/miasto z API Energi) — jedno urządzenie na wpis (`entry_id`).
 - **Lista powiatów** z wyszukiwaniem; podpowiedzi gmin/miast z JSON operatora.
-- **Kalendarz** (opcjonalnie): wydarzenia z planowanych wyłączeń.
-- **Blueprinty** automatyzacji powiadomień (HACS → Integracja → Blueprinty, lub edytor automatyzacji).
+- **Blueprinty** powiadomień (import z integracji).
 
 ## Instalacja
 
@@ -40,9 +56,11 @@ Skopiuj `custom_components/energa_awarie` do `config/custom_components/`, restar
 
 1. Wybierz **powiat** (lista).
 2. **Gmina** (wymagana), **miasto** / **ulica** (opcjonalnie).
-3. **Kalendarz** (opcjonalnie).
+3. **Tryb kalendarza** — integracja / istniejący / brak.
 
-Jedna konfiguracja = jedno urządzenie z dwoma encjami. Unikalność: `powiat + gmina + miasto + ulica`.
+**Rekonfiguracja** = powiat, gmina, adres i kalendarz. **Opcje** = sam tryb kalendarza (bez zmiany lokalizacji).
+
+Jedna konfiguracja = jedno urządzenie (2× binary, sensor, opcjonalnie kalendarz). Unikalność: `powiat + gmina + miasto + ulica`.
 
 Po aktualizacji z wersji „jeden sensor” usuń starą encję z rejestru, jeśli została sierotą.
 
@@ -61,9 +79,8 @@ Gotowe szablony w:
 
 `custom_components/energa_awarie/blueprints/automation/`
 
-- **Awaria aktywna** — `persistent_notification` + opcjonalny krok notify.
-- **Planowane wyłączenie blisko** — próg dni.
-- **Koniec awarii** — usuwa powiadomienie.
+- **Awaria aktywna**, **planowane blisko**, **koniec awarii**
+- **Trwa planowane**, **koniec planowanego**, **1 dzień przed** (1.3.0)
 
 Import: **Ustawienia → Automatyzacje → Utwórz automatyzację → Importuj blueprint** (lub wybór z listy po instalacji integracji).
 

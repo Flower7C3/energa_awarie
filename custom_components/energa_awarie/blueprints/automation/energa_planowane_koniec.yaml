@@ -1,0 +1,33 @@
+blueprint:
+  name: Energa — koniec planowanego wyłączenia (wyczyść powiadomienie)
+  description: Usuwa powiadomienie panelu po przejściu binary „Wyłączenie planowane” w off.
+  domain: automation
+  source_url: https://github.com/Flower7C3/energa_awarie/blob/main/custom_components/energa_awarie/blueprints/automation/energa_planowane_koniec.yaml
+  author: Flower7C3
+  homeassistant:
+    min_version: 2024.1.0
+  input:
+    planowany_binary:
+      name: Wyłączenie planowane (binary)
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              integration: energa_awarie
+          multiple: false
+    notification_id:
+      name: ID powiadomienia do usunięcia
+      default: energa_planowane_trwa
+      selector:
+        text:
+
+trigger:
+  - platform: state
+    entity_id: !input planowany_binary
+    from: "on"
+    to: "off"
+
+action:
+  - service: persistent_notification.dismiss
+    data:
+      notification_id: !input notification_id

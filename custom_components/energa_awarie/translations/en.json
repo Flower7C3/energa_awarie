@@ -19,13 +19,15 @@
           "area": "Gmina (commune)",
           "city": "Locality",
           "street": "Street",
-          "calendar_entity": "Calendar (optional)"
+          "calendar_mode": "Planned outage calendar",
+          "calendar_entity": "Existing calendar"
         },
         "data_description": {
           "area": "As in Energa notices, e.g. “Gdynia gmina miejska” — not a plot or house number.",
           "city": "Optional filter; for city powiats you can leave this empty.",
           "street": "Part of the street name, e.g. Morwowa.",
-          "calendar_entity": "Creates calendar events for planned outages."
+          "calendar_mode": "Integration calendar, copy to another calendar, or disabled.",
+          "calendar_entity": "Required when using an existing calendar entity."
         }
       },
       "user": {
@@ -51,10 +53,23 @@
       "powiat_too_many": "Too many matches — narrow your search",
       "gmina_invalid": "Commune must be a name (e.g. Gdynia), not a number",
       "gmina_city_county": "For Gdynia/Gdańsk/Sopot use the city name as gmina (e.g. Gdynia)",
+      "calendar_required": "Pick a calendar or change the calendar mode.",
       "unknown": "An unexpected error occurred"
     },
     "abort": {
       "already_configured": "This location is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Outage calendar",
+        "description": "Change calendar mode without re-entering location. Use reconfigure for gmina/address.",
+        "data": {
+          "calendar_mode": "Calendar mode",
+          "calendar_entity": "Existing calendar"
+        }
+      }
     }
   },
   "entity": {
@@ -75,6 +90,11 @@
       },
       "state_attributes": {
         "active_count": { "name": "Active outage count" }
+      }
+    },
+    "calendar": {
+      "planned_calendar": {
+        "name": "Planned shutdowns"
       }
     },
     "sensor": {

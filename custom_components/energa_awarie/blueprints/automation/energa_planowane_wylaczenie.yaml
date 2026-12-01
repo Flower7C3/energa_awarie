@@ -31,6 +31,11 @@ blueprint:
       default: energa_planowane
       selector:
         text:
+    notify_action:
+      name: Powiadomienie mobilne (opcjonalnie)
+      default: []
+      selector:
+        action: {}
 
 mode: single
 max_exceeded: silent
@@ -57,3 +62,8 @@ action:
         Za {{ dni }} dni (próg {{ prog_dni }}).
         {% if opis %} {{ opis }}{% endif %}
       notification_id: !input notification_id
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ notify_action | length > 0 }}"
+        sequence: !input notify_action

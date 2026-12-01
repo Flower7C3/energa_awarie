@@ -6,7 +6,10 @@ Pliki w `custom_components/energa_awarie/blueprints/automation/`.
 |------|------|
 | `energa_awaria_aktywna.yaml` | Powiadomienie przy włączeniu **Awaria aktywna** |
 | `energa_planowane_wylaczenie.yaml` | Gdy **Planowane wyłączenie** ≤ N dni |
-| `energa_koniec_awarii.yaml` | Zamyka powiadomienie po zakończeniu awarii |
+| `energa_koniec_awarii.yaml` | Zamyka powiadomienie po zakończeniu awarii awaryjnej |
+| `energa_planowane_trwa.yaml` | Powiadomienie gdy trwa **planowane** wyłączenie (binary) |
+| `energa_planowane_koniec.yaml` | Zamyka powiadomienie po końcu planowanego wyłączenia |
+| `energa_przypomnienie_dzien_przed.yaml` | Sensor planowanych = **1 dzień** do wyłączenia |
 
 ## Import w Home Assistant
 

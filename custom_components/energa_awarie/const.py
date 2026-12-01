@@ -8,7 +8,12 @@ CONF_POWIAT_QUERY = "powiat_query"
 CONF_AREA = "area"  # Gmina
 CONF_CITY = "city"
 CONF_STREET = "street"
-CONF_CALENDAR_ENTITY = "calendar_entity"  # Optional calendar to create events
+CONF_CALENDAR_MODE = "calendar_mode"
+CONF_CALENDAR_ENTITY = "calendar_entity"
+
+CALENDAR_MODE_NONE = "none"
+CALENDAR_MODE_BUILTIN = "builtin"
+CALENDAR_MODE_EXTERNAL = "external"
 
 # Source URL
 ENERGA_BASE_URL = "https://energa-operator.pl"
@@ -190,4 +195,18 @@ ATTR_OUTAGES = "outages"
 ATTR_OUTAGES_COUNT = "awarie"
 
 # 1.2.0: device + entity ids bound to config entry_id (not location slug).
-CONFIG_ENTRY_MINOR_VERSION = 9
+CONFIG_ENTRY_MINOR_VERSION = 10
+
+
+def calendar_mode_from_entry_data(data: dict) -> str:
+    """Resolve calendar mode (incl. legacy entries with only calendar_entity)."""
+    mode = data.get(CONF_CALENDAR_MODE)
+    if mode in (
+        CALENDAR_MODE_NONE,
+        CALENDAR_MODE_BUILTIN,
+        CALENDAR_MODE_EXTERNAL,
+    ):
+        return mode
+    if data.get(CONF_CALENDAR_ENTITY):
+        return CALENDAR_MODE_EXTERNAL
+    return CALENDAR_MODE_NONE
